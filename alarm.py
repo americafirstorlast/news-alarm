@@ -14,7 +14,9 @@ FEEDS = {  # outlet: addresses
     "Fox News": [YT+"UCXIJgqnII2ZOINSWNOGFThA", "https://moxie.foxnews.com/google-publisher/latest.xml", "https://moxie.foxnews.com/google-publisher/politics.xml"],
     "LiveNOW from FOX": [YT+"UCJg9wBPyKMNA5sRDnvzmkdg"], "C-SPAN": [YT+"UCb--64Gl51jIEVE-GLDAVTg"], "BBC": ["https://feeds.bbci.co.uk/news/world/rss.xml", "https://feeds.bbci.co.uk/news/rss.xml"],
     "Google News": ["https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en", "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-US&gl=US&ceid=US:en",
-                    "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"]}
+                    "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"],
+    # world leaders: found by name, because a story like "Putin admits the missile was Russian" can miss the front pages on a busy day
+    "World leaders": ["https://news.google.com/rss/search?q=(Putin+OR+Zelensky+OR+Netanyahu+OR+%22Xi+Jinping%22+OR+%22Kim+Jong+Un%22+OR+Khamenei+OR+Macron)+(admits+OR+confirms+OR+warns+OR+threatens+OR+apologizes+OR+vows)+when:1h&hl=en-US&gl=US&ceid=US:en"]}
 LIVES = {"WhiteHouse": "White House", "DeptofWar": "Pentagon", "StateDept": "State Department"}
 BIG = re.compile(r"\b(strikes?|struck|attack\w*|bomb\w*|missile\w*|war|invad\w*|invasion|killed|dead|dies|shot|shooting|explo\w+|resign\w*|fired|oust\w*|arrest\w*|indict\w*|impeach\w*|sever\w*|expel\w*|cuts? ties|ceasefire|declares?|emergency|supreme court|sanction\w*|tariff\w*|nuclear|assassin\w*|coup|hostage\w*|crash\w*|evacuat\w*|warns?|threat\w*|veto\w*)\b", re.I)
 POL = re.compile(r"\b(trump|vance|hegseth|rubio|white house|president|senat\w*|congress\w*|speaker|democrat\w*|republican\w*|gop|ice|immigra\w*|iran|israel\w*|gaza|cuba\w*|havana|china|chinese|taiwan|russia\w*|putin|ukrain\w*|zelensky\w*|venezuela|korea\w*|nato|pentagon|supreme court|governor|minister|fbi|cia|military)\b", re.I)
