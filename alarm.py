@@ -1,6 +1,7 @@
 """NEWS ALARM. Free, no AI, no accounts. Reads public news feeds and prints an alert only when
   1) the White House, Pentagon or State Department goes live, or
-  2) two or more news outlets put out the same new story within the hour.
+  2) C-SPAN or LiveNOW posts a big name speaking (one outlet is enough), or
+  3) two or more news outlets put out the same new story within the hour.
 python3 alarm.py STATE.json ALERT.md   writes ALERT.md only when there is something new. The state remembers what was already told."""
 import email.utils, html, json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -11,7 +12,7 @@ YT = "https://www.youtube.com/feeds/videos.xml?channel_id="
 FEEDS = {  # outlet: addresses
     "Reuters": [YT+"UChqUTb7kYRX8-EiaN3XFrSQ"], "AP": [YT+"UC52X5wxOL_s5yw0dQk7NtgA"], "CNN": [YT+"UCupvZG-5ko_eiXAupbDfxWw"],
     "Fox News": [YT+"UCXIJgqnII2ZOINSWNOGFThA", "https://moxie.foxnews.com/google-publisher/latest.xml", "https://moxie.foxnews.com/google-publisher/politics.xml"],
-    "C-SPAN": [YT+"UCb--64Gl51jIEVE-GLDAVTg"], "BBC": ["https://feeds.bbci.co.uk/news/world/rss.xml", "https://feeds.bbci.co.uk/news/rss.xml"],
+    "LiveNOW from FOX": [YT+"UCJg9wBPyKMNA5sRDnvzmkdg"], "C-SPAN": [YT+"UCb--64Gl51jIEVE-GLDAVTg"], "BBC": ["https://feeds.bbci.co.uk/news/world/rss.xml", "https://feeds.bbci.co.uk/news/rss.xml"],
     "Google News": ["https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en", "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-US&gl=US&ceid=US:en",
                     "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"]}
 LIVES = {"WhiteHouse": "White House", "DeptofWar": "Pentagon", "StateDept": "State Department"}
@@ -61,6 +62,8 @@ def lives(h):   # (id, title, start or None) for streams on now or announced; No
     walk(json.loads(m.group(1))); return out
 
 
+SPEAKS = re.compile(r"\b(speaks?|responds?|reacts?|condemns?|calls?|slams?|denies|warns?|vows?|defends?|addresses|statement|remarks|press conference|briefing)\b", re.I)
+WHO = re.compile(r"\b(ambassador|foreign minister|prime minister|president|secretary|trump|rubio|hegseth|vance|caine|speaker johnson|jeffries|u\.?n\.?)\b", re.I)
 NEWTURN = re.compile(r"\b(retaliat\w*|fires? back|killed|shot down|ceasefire|cease-fire|surrender\w*|resigns?|declares? war|assassinat\w*|coup|evacuat\w*|just in)\b", re.I)
 
 
@@ -97,6 +100,10 @@ def main(state, alert):
         seen = {b[2] for b in g if "w:"+" ".join(sorted(b[4])) in told}   # headlines already sent go last
         for b in g: told["w:"+" ".join(sorted(b[4]))] = now
         lines.append(f"BREAKING, {len(src)} outlets | " + " // ".join(f"{b[1]}: {b[2]} ({pac(b[0])}) {b[3] if len(b[3]) < 120 else ''}".strip() for b in sorted(g, key=lambda b: b[2] in seen)[:4]))
+    for t, src, title, link, w in H:   # a big name speaking: one outlet is enough, so we are not waiting for a second one
+        if src not in ("C-SPAN", "LiveNOW from FOX") or now-t > 2700 or not (SPEAKS.search(title) and WHO.search(title) and POL.search(title)): continue
+        if any(k[:2] in ("w:", "p:") and len(w & set(k[2:].split())) >= max(2, len(w)/2) for k in told): continue
+        told["p:"+" ".join(sorted(w))] = now; lines.append(f"SPEAKING | {src} | {title} ({pac(t)}) {link}")
     if lines and (not first or os.environ.get("TEST")): open(alert, "w").write("NEWS ALARM "+pac(now)+"\n\n"+"\n\n".join("- "+x for x in lines[:6])+"\n")
     json.dump({"told": told, "last": pac(now), "bad": bad}, open(state, "w"), indent=0)
     print(f"{len(H)} headlines in the last hour, {len(lines)} new, first run: {first}, could not read: {bad}"); print("\n".join(lines))
