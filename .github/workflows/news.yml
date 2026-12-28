@@ -1,6 +1,6 @@
 name: News alarm
 on:
-  schedule: [{cron: "*/5 * * * *"}]
+  schedule: [{cron: "3-58/5 * * * *"}]
   workflow_dispatch: {inputs: {test: {description: "Ring the bell even on the first look", type: boolean, default: false}}}
 permissions: {contents: read, issues: write, pull-requests: write}
 concurrency: {group: news, cancel-in-progress: false}
