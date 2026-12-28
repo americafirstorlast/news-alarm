@@ -61,6 +61,9 @@ def lives(h):   # (id, title, start or None) for streams on now or announced; No
     walk(json.loads(m.group(1))); return out
 
 
+NEWTURN = re.compile(r"\b(retaliat\w*|fires? back|killed|shot down|ceasefire|cease-fire|surrender\w*|resigns?|declares? war|assassinat\w*|coup|evacuat\w*|just in)\b", re.I)
+
+
 def main(state, alert):
     s = json.load(open(state)) if os.path.exists(state) else {}; told = {k: v for k, v in s.get("told", {}).items() if now-v < 3*86400}; first = not s; lines = []; bad = []
     pac = lambda t: datetime.fromtimestamp(t, ZoneInfo("America/Los_Angeles")).strftime("%b %-d %-I:%M %p Pacific")
@@ -84,6 +87,13 @@ def main(state, alert):
         used |= {b[2] for b in g}; key = " ".join(sorted(a[4]))
         # already told: at least half of this headline's words were in a story we sent
         if any(k.startswith("w:") and len(a[4] & set(k[2:].split())) >= max(2, len(a[4])/2) for k in told): continue
+        # same subject as an alarm of the last 20 minutes: wait (it is looked at again next time), unless it is a clear new turn
+        n = {}
+        for b in g:
+            for w in b[4]: n[w] = n.get(w, 0)+1
+        top = "s:"+max(sorted(n), key=n.get)
+        if now-told.get(top, 0) < 1200 and not NEWTURN.search(" ".join(b[2] for b in g[:4])): continue
+        told[top] = now
         for b in g: told["w:"+" ".join(sorted(b[4]))] = now
         lines.append(f"BREAKING, {len(src)} outlets | " + " // ".join(f"{b[1]}: {b[2]} ({pac(b[0])}) {b[3] if len(b[3]) < 120 else ''}".strip() for b in g[:4]))
     if lines and (not first or os.environ.get("TEST")): open(alert, "w").write("NEWS ALARM "+pac(now)+"\n\n"+"\n\n".join("- "+x for x in lines[:6])+"\n")
