@@ -67,16 +67,29 @@ WHO = re.compile(r"\b(ambassador|foreign minister|prime minister|president|secre
 NEWTURN = re.compile(r"\b(retaliat\w*|fires? back|killed|shot down|ceasefire|cease-fire|surrender\w*|resigns?|declares? war|assassinat\w*|coup|evacuat\w*|just in)\b", re.I)
 
 
+def un():   # UN Web TV: today's list, with the press area where ambassadors answer. (id, title, start); its times are UTC although the page writes -05:00
+    x = get("https://webtv.un.org/en/schedule")
+    if x.startswith("ERROR"): return None
+    out = {}
+    for b in x.split('<div class="un3-card-row-video')[1:]:
+        t = re.search(r'data-nid="\d+">(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)', b); a = re.search(r'href="(/en/asset/[^"]+)"', b); n = re.search(r'<img[^>]+alt="([^"]+)"', b) or re.search(r"<h4[^>]*>.*?>([^<]{8,})<", b, re.S)
+        if t and a and n: out[a.group(1)] = (clean(n.group(1)), datetime.fromisoformat(t.group(1)+"+00:00").timestamp())
+    return [(k, *v) for k, v in out.items()]
+
+
 def main(state, alert):
     s = json.load(open(state)) if os.path.exists(state) else {}; told = {k: v for k, v in s.get("told", {}).items() if now-v < 3*86400}; first = not s; lines = []; bad = []
     pac = lambda t: datetime.fromtimestamp(t, ZoneInfo("America/Los_Angeles")).strftime("%b %-d %-I:%M %p Pacific")
     with ThreadPoolExecutor(16) as ex:
-        lv = {h: ex.submit(lives, h) for h in LIVES}; fs = [(o, u, ex.submit(get, u)) for o, us in FEEDS.items() for u in us]
+        lv = {h: ex.submit(lives, h) for h in LIVES}; fs = [(o, u, ex.submit(get, u)) for o, us in FEEDS.items() for u in us]; u = ex.submit(un).result()
     for h, f in lv.items():
         r = f.result()
         if r is None: bad.append(LIVES[h]+" lives"); continue
         for i, t in r:
             if i not in told: told[i] = now; lines.append(f"LIVE NOW | {LIVES[h]} | {t} | https://www.youtube.com/watch?v={i}")
+    if u is None: bad.append("UN Web TV")
+    for i, t, at in u or []:
+        if i not in told and (POL.search(t) or "stakeout" in t.lower() or "emergency" in t.lower()) and at > now-3*3600: told[i] = now; lines.append(f"UN {'COMING UP' if at > now else 'SPEAKING'} | {t} | {pac(at)} | https://webtv.un.org{i}")
     heads = {}
     for o, u, f in fs:
         x = f.result()
