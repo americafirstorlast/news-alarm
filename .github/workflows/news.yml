@@ -1,7 +1,7 @@
 name: News alarm
 on:
   schedule: [{cron: "*/5 * * * *"}]
-  workflow_dispatch:
+  workflow_dispatch: {inputs: {test: {description: "Ring the bell even on the first look", type: boolean, default: false}}}
 permissions: {contents: read, issues: write, pull-requests: write}
 concurrency: {group: news, cancel-in-progress: false}
 jobs:
@@ -13,6 +13,7 @@ jobs:
       - uses: actions/cache@v4   # remembers what was already told
         with: {path: state.json, key: "news-${{ github.run_id }}", restore-keys: news-}
       - run: python3 alarm.py state.json alert.md
+        env: {TEST: "${{ inputs.test && 1 || '' }}"}
       - name: Ring the bell, only when there is something new
         if: hashFiles('alert.md') != ''
         env: {GH_TOKEN: "${{ github.token }}"}
