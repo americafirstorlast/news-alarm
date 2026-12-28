@@ -92,10 +92,11 @@ def main(state, alert):
         for b in g:
             for w in b[4]: n[w] = n.get(w, 0)+1
         top = "s:"+max(sorted(n), key=n.get)
-        if now-told.get(top, 0) < 1200 and not NEWTURN.search(" ".join(b[2] for b in g[:4])): continue
+        if now-told.get(top, 0) < 1200 and not NEWTURN.search(" ".join(b[2] for b in g if "w:"+" ".join(sorted(b[4])) not in told)): continue
         told[top] = now
+        seen = {b[2] for b in g if "w:"+" ".join(sorted(b[4])) in told}   # headlines already sent go last
         for b in g: told["w:"+" ".join(sorted(b[4]))] = now
-        lines.append(f"BREAKING, {len(src)} outlets | " + " // ".join(f"{b[1]}: {b[2]} ({pac(b[0])}) {b[3] if len(b[3]) < 120 else ''}".strip() for b in g[:4]))
+        lines.append(f"BREAKING, {len(src)} outlets | " + " // ".join(f"{b[1]}: {b[2]} ({pac(b[0])}) {b[3] if len(b[3]) < 120 else ''}".strip() for b in sorted(g, key=lambda b: b[2] in seen)[:4]))
     if lines and (not first or os.environ.get("TEST")): open(alert, "w").write("NEWS ALARM "+pac(now)+"\n\n"+"\n\n".join("- "+x for x in lines[:6])+"\n")
     json.dump({"told": told, "last": pac(now), "bad": bad}, open(state, "w"), indent=0)
     print(f"{len(H)} headlines in the last hour, {len(lines)} new, first run: {first}, could not read: {bad}"); print("\n".join(lines))
