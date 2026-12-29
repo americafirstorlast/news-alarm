@@ -105,13 +105,13 @@ def main(state, alert):
         used |= {b[2] for b in g}; key = " ".join(sorted(a[4]))
         # already told: at least half of this headline's words were in a story we sent
         if any(k.startswith("w:") and len(a[4] & set(k[2:].split())) >= max(2, len(a[4])/2) for k in told): continue
-        # same subject as an alarm of the last 20 minutes: wait (it is looked at again next time), unless it is a clear new turn
+        # same subject as an alarm of the last 20 to 60 minutes: wait (it is looked at again next time), unless it is a clear new turn
         n = {}
         for b in g:
             for w in b[4]: n[w] = n.get(w, 0)+1
         top = "s:"+max(sorted(n), key=n.get)
-        if now-told.get(top, 0) < 1200 and not NEWTURN.search(" ".join(b[2] for b in g if "w:"+" ".join(sorted(b[4])) not in told)): continue
-        told[top] = now
+        if now-told.get(top, 0) < 1200*min(3, 1+len([k for k in told if k.startswith("n:"+top+" ")])) and not NEWTURN.search(" ".join(b[2] for b in g if "w:"+" ".join(sorted(b[4])) not in told)): continue
+        told[top] = now; told[f"n:{top} {int(now)}"] = now   # each repeat of a subject waits longer, up to an hour
         seen = {b[2] for b in g if "w:"+" ".join(sorted(b[4])) in told}   # headlines already sent go last
         for b in g: told["w:"+" ".join(sorted(b[4]))] = now
         lines.append(f"BREAKING, {len(src)} outlets | " + " // ".join(f"{b[1]}: {b[2]} ({pac(b[0])}) {b[3] if len(b[3]) < 120 else ''}".strip() for b in sorted(g, key=lambda b: b[2] in seen)[:4]))
