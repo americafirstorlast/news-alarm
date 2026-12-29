@@ -9,7 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4   # always the newest code, also for a run that waited in line
+        with: {ref: main}
       - uses: actions/cache@v4   # remembers what was already told
         with: {path: state.json, key: "news-${{ github.run_id }}", restore-keys: news-}
       # GitHub starts the timer late or skips it, so one run keeps looking every 2 minutes for about 2.5 hours; the next run waits in line, so there is no gap
