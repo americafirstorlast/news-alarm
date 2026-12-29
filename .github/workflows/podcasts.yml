@@ -1,0 +1,19 @@
+name: Podcast bell
+on:
+  schedule: [{cron: "9-59/15 * * * *"}]
+  workflow_dispatch: {}
+permissions: {contents: read, issues: write}
+concurrency: {group: podcasts, cancel-in-progress: false}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4   # remembers what was already told
+        with: {path: pods.json, key: "pods-${{ github.run_id }}", restore-keys: pods-}
+      - name: Look at the shows, ring the bell when there is something new
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          python3 podcasts.py pods.json pods.md
+          if [ -s pods.md ]; then gh api "repos/${{ github.repository }}/issues/2/comments" -F body=@pods.md --silent; fi
