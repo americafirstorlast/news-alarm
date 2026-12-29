@@ -105,13 +105,13 @@ def main(state, alert):
         used |= {b[2] for b in g}; key = " ".join(sorted(a[4]))
         # already told: at least half of this headline's words were in a story we sent
         if any(k.startswith("w:") and len(a[4] & set(k[2:].split())) >= max(2, len(a[4])/2) for k in told): continue
-        # same subject as an alarm of the last 20 minutes to 3 hours: wait (it is looked at again next time), unless it is a clear new turn
+        # same subject as an alarm of the last 20 minutes to 3 hours: wait (it is looked at again next time), unless two outlets show a clear new turn
         n = {}
         for b in g:
             for w in b[4]: n[w] = n.get(w, 0)+1
         top = ["s:"+w for w in sorted(sorted(n), key=n.get, reverse=True)[:4]]   # two of the four main words the same = same subject
         last = sorted((told.get(t, 0) for t in top+["-", "-"]), reverse=True)[1]; times = sorted((sum(k.startswith("n:"+t+" ") for k in told) for t in top+["-", "-"]), reverse=True)[1]
-        if now-last < 1200*min(9, 1+times) and not NEWTURN.search(" ".join(b[2] for b in g if "w:"+" ".join(sorted(b[4])) not in told)): continue
+        if now-last < 1200*min(9, 1+times) and sum(bool(NEWTURN.search(b[2])) for b in g if "w:"+" ".join(sorted(b[4])) not in told) < 2: continue
         for t in top: told[t] = now; told[f"n:{t} {int(now)}"] = now   # each repeat of a subject waits longer, up to 3 hours
         seen = {b[2] for b in g if "w:"+" ".join(sorted(b[4])) in told}   # headlines already sent go last
         for b in g: told["w:"+" ".join(sorted(b[4]))] = now
