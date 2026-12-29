@@ -82,6 +82,7 @@ def un():   # UN Web TV: today's list, with the press area where ambassadors ans
 def main(state, alert):
     s = json.load(open(state)) if os.path.exists(state) else {}; told = {k: v for k, v in s.get("told", {}).items() if now-v < 3*86400}; first = not s; lines = []; bad = []
     pac = lambda t: datetime.fromtimestamp(t, ZoneInfo("America/Los_Angeles")).strftime("%b %-d %-I:%M %p Pacific")
+    night = datetime.fromtimestamp(now, ZoneInfo("America/Los_Angeles")).hour in (23, 0, 1, 2, 3, 4, 5)   # Cristian sleeps: only big stories ring
     with ThreadPoolExecutor(16) as ex:
         lv = {h: ex.submit(lives, h) for h in LIVES}; fs = [(o, u, ex.submit(get, u)) for o, us in FEEDS.items() for u in us]; u = ex.submit(un).result()
     for h, f in lv.items():
@@ -101,7 +102,7 @@ def main(state, alert):
     H = sorted(heads.values(), reverse=True); used = set()
     for a in sorted(H, key=lambda a: -len({b[1] for b in H if len(a[4] & b[4]) >= 2})):
         g = [b for b in H if len(a[4] & b[4]) >= 2 or b is a]; src = {b[1] for b in g}
-        if a[2] in used or len(src) < (2 if BIG.search(a[2]) and POL.search(a[2]) else 4): continue
+        if a[2] in used or len(src) < (3 if BIG.search(a[2]) and POL.search(a[2]) else 5)+(3 if night else 0): continue
         used |= {b[2] for b in g}; key = " ".join(sorted(a[4]))
         # already told: at least half of this headline's words were in a story we sent
         if any(k.startswith("w:") and len(a[4] & set(k[2:].split())) >= max(2, len(a[4])/2) for k in told): continue
