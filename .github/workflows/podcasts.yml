@@ -1,6 +1,6 @@
 name: Podcast bell
 on:
-  schedule: [{cron: "9-59/15 * * * *"}]
+  schedule: [{cron: "9 1-23/4 * * *"}]
   workflow_dispatch: {}
 permissions: {contents: read, issues: write}
 concurrency: {group: podcasts, cancel-in-progress: false}

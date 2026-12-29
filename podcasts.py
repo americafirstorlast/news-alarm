@@ -39,7 +39,7 @@ def main(state, alert):
             if h > 48 or SKIP.search(title): continue
             if n in MAIN and "/shorts/" not in url and "e:"+i not in told: told["e:"+i] = now; ep.append(f"NEW | {n} | {title} | {pac(t)} | {url}")
             if h > .5 and v/h >= HOT and v > 40000 and "h:"+i not in told: told["h:"+i] = now; hot.append((v/h, f"EXPLODING, {v/h:,.0f} views an hour | {n} | {title} | {v:,} views in {h:.0f} h | {url}"))
-    lines = [x for _, x in sorted(hot, reverse=True)[:5]]+ep[:10]
+    lines = [x for _, x in sorted(hot, reverse=True)[:5]]+ep[:20]
     if lines and (not first or "--test" in sys.argv): open(alert, "w").write("PODCAST BELL "+pac(now)+"\n\n"+"\n\n".join("- "+x for x in lines)+"\n")
     json.dump(told, open(state, "w"), indent=0); print(len(ep), "new episodes,", len(hot), "exploding, first run:", first, "could not read:", bad); print("\n".join(lines))
     if len(bad) > 15: sys.exit("most feeds could not be read")
