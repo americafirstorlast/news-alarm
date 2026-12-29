@@ -109,9 +109,10 @@ def main(state, alert):
         n = {}
         for b in g:
             for w in b[4]: n[w] = n.get(w, 0)+1
-        top = "s:"+max(sorted(n), key=n.get)
-        if now-told.get(top, 0) < 1200*min(9, 1+len([k for k in told if k.startswith("n:"+top+" ")])) and not NEWTURN.search(" ".join(b[2] for b in g if "w:"+" ".join(sorted(b[4])) not in told)): continue
-        told[top] = now; told[f"n:{top} {int(now)}"] = now   # each repeat of a subject waits longer, up to 3 hours
+        top = ["s:"+w for w in sorted(sorted(n), key=n.get, reverse=True)[:4]]   # two of the four main words the same = same subject
+        last = sorted((told.get(t, 0) for t in top+["-", "-"]), reverse=True)[1]; times = sorted((sum(k.startswith("n:"+t+" ") for k in told) for t in top+["-", "-"]), reverse=True)[1]
+        if now-last < 1200*min(9, 1+times) and not NEWTURN.search(" ".join(b[2] for b in g if "w:"+" ".join(sorted(b[4])) not in told)): continue
+        for t in top: told[t] = now; told[f"n:{t} {int(now)}"] = now   # each repeat of a subject waits longer, up to 3 hours
         seen = {b[2] for b in g if "w:"+" ".join(sorted(b[4])) in told}   # headlines already sent go last
         for b in g: told["w:"+" ".join(sorted(b[4]))] = now
         lines.append(f"BREAKING, {len(src)} outlets | " + " // ".join(f"{b[1]}: {b[2]} ({pac(b[0])}) {b[3] if len(b[3]) < 120 else ''}".strip() for b in sorted(g, key=lambda b: b[2] in seen)[:4]))
