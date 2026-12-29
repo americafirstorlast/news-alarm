@@ -7,21 +7,21 @@ concurrency: {group: news, cancel-in-progress: false}
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4   # remembers what was already told
         with: {path: state.json, key: "news-${{ github.run_id }}", restore-keys: news-}
-      # GitHub starts the timer late or skips it, so one run keeps looking every 2 minutes for about 46 minutes
+      # GitHub starts the timer late or skips it, so one run keeps looking every 2 minutes for about 2.5 hours; the next run waits in line, so there is no gap
       - name: Look, and ring the bell when there is something new
         env: {GH_TOKEN: "${{ github.token }}", FIRST: "${{ inputs.test && 1 || '' }}"}
         run: |
           fails=0
-          for i in $(seq 24); do
+          for i in $(seq 75); do
             rm -f alert.md
             TEST=$FIRST python3 alarm.py state.json alert.md || fails=$((fails+1))
             FIRST=
             if [ -s alert.md ]; then gh api "repos/${{ github.repository }}/issues/1/comments" -F body=@alert.md --silent || fails=$((fails+1)); fi
-            [ $i = 24 ] || sleep 120
+            [ $i = 75 ] || sleep 120
           done
-          echo "problems: $fails"; [ $fails -lt 12 ]
+          echo "problems: $fails"; [ $fails -lt 38 ]
